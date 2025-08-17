@@ -1,20 +1,84 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<Configuration status="INFO">
+<Configuration status="WARN">
+    <Properties>
+        <Property name="logPath">test-output/logs</Property>
+        <Property name="logPattern">[%d{yyyy-MM-dd HH:mm:ss.SSS}] [%level] [%t] [%c{1}] - %msg%n</Property>
+        <Property name="filePattern">${logPath}/app-%d{yyyy-MM-dd}-%i.log</Property>
+    </Properties>
+
     <Appenders>
-        <Console name="Console" target="SYSTEM_OUT">
-            <PatternLayout pattern="%d{yyyy-MM-dd HH:mm:ss} [%t] %-5p %c{1} - %msg%n" />
+        <!-- Console Appender -->
+        <Console name="ConsoleAppender" target="SYSTEM_OUT">
+            <PatternLayout pattern="${logPattern}" />
+            <ThresholdFilter level="INFO" onMatch="ACCEPT" onMismatch="DENY"/>
         </Console>
-        <File name="FileLogger" fileName="logs/automation.log">
-            <PatternLayout>
-                <pattern>%d %p %c{1} [%t] %m%n</pattern>
-            </PatternLayout>
+
+        <!-- File Appender for All Logs -->
+        <File name="FileAppender" fileName="${logPath}/application.log" append="true">
+            <PatternLayout pattern="${logPattern}" />
+        </File>
+
+        <!-- Rolling File Appender -->
+        <RollingFile name="RollingFileAppender" fileName="${logPath}/app.log" filePattern="${filePattern}">
+            <PatternLayout pattern="${logPattern}" />
+            <Policies>
+                <TimeBasedTriggeringPolicy interval="1" modulate="true"/>
+                <SizeBasedTriggeringPolicy size="10MB"/>
+            </Policies>
+            <DefaultRolloverStrategy max="10"/>
+        </RollingFile>
+
+        <!-- Error File Appender -->
+        <File name="ErrorFileAppender" fileName="${logPath}/errors.log" append="true">
+            <PatternLayout pattern="${logPattern}" />
+            <ThresholdFilter level="ERROR" onMatch="ACCEPT" onMismatch="DENY"/>
+        </File>
+
+        <!-- Test Results Appender -->
+        <File name="TestResultsAppender" fileName="${logPath}/test-results.log" append="true">
+            <PatternLayout pattern="[%d{yyyy-MM-dd HH:mm:ss}] [%level] - %msg%n" />
+        </File>
+
+        <!-- Debug File Appender -->
+        <File name="DebugFileAppender" fileName="${logPath}/debug.log" append="true">
+            <PatternLayout pattern="[%d{yyyy-MM-dd HH:mm:ss.SSS}] [DEBUG] [%t] [%c{1}:%L] - %msg%n" />
+            <ThresholdFilter level="DEBUG" onMatch="ACCEPT" onMismatch="DENY"/>
         </File>
     </Appenders>
 
     <Loggers>
-        <Root level="info">
-            <AppenderRef ref="Console" />
-            <AppenderRef ref="FileLogger" />
+        <!-- Selenium WebDriver Logging -->
+        <Logger name="org.openqa.selenium" level="INFO" additivity="false">
+            <AppenderRef ref="FileAppender"/>
+        </Logger>
+
+        <!-- Framework Package Logging -->
+        <Logger name="com.ecommerce.automation" level="DEBUG" additivity="false">
+            <AppenderRef ref="ConsoleAppender"/>
+            <AppenderRef ref="RollingFileAppender"/>
+            <AppenderRef ref="DebugFileAppender"/>
+        </Logger>
+
+        <!-- TestNG Logging -->
+        <Logger name="org.testng" level="INFO" additivity="false">
+            <AppenderRef ref="TestResultsAppender"/>
+        </Logger>
+
+        <!-- Apache POI (Excel) Logging -->
+        <Logger name="org.apache.poi" level="WARN" additivity="false">
+            <AppenderRef ref="FileAppender"/>
+        </Logger>
+
+        <!-- HTTP Client Logging -->
+        <Logger name="org.apache.http" level="WARN" additivity="false">
+            <AppenderRef ref="FileAppender"/>
+        </Logger>
+
+        <!-- Root Logger -->
+        <Root level="INFO">
+            <AppenderRef ref="ConsoleAppender"/>
+            <AppenderRef ref="RollingFileAppender"/>
+            <AppenderRef ref="ErrorFileAppender"/>
         </Root>
     </Loggers>
 </Configuration>
